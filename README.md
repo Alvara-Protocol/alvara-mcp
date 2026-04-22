@@ -2,7 +2,8 @@
 
 A lightweight [Model Context Protocol](https://modelcontextprotocol.io) server
 that lets AI assistants (Claude Desktop, Cursor, etc.) interact with the
-[Alvara](https://alvara.xyz) basket platform on Base.
+[Alvara](https://alvara.xyz) basket platform. Alvara is live on both Ethereum
+mainnet and Base; the MCP server works with either.
 
 Reads go through the public Alvara API. Writes return **unsigned transaction
 data and a server signature**. The user (or their wallet) submits the
@@ -28,8 +29,21 @@ transactions, and never custodies funds.
 ## Requirements
 
 - Node.js >= 20
-- An Alvara API endpoint (defaults to `https://base-api.alvara.xyz`)
-- A wallet on Base with ETH for gas (only needed for intent tools)
+- An Alvara API endpoint (see [Networks](#networks))
+- A wallet with ETH for gas (only needed for intent tools)
+
+## Networks
+
+Pick one API endpoint per server instance. Set it via `ALVARA_API_URL`.
+
+| Network           | API endpoint                      |
+| ----------------- | --------------------------------- |
+| Ethereum mainnet  | `https://web1-api.alvara.xyz`     |
+| Base              | `https://base-api.alvara.xyz`     |
+
+The server talks to one API at a time. To use both chains from the same MCP
+client, run two copies of the server under different names (see [Switching
+networks](#switching-networks) below).
 
 ## Install
 
@@ -40,10 +54,11 @@ npm run build
 
 ## Configure
 
-Copy `.env.example` to `.env` and adjust:
+Copy `.env.example` to `.env` and set the endpoint for the chain you want:
 
 ```bash
-ALVARA_API_URL=https://base-api.alvara.xyz
+ALVARA_API_URL=https://web1-api.alvara.xyz    # Ethereum mainnet
+# ALVARA_API_URL=https://base-api.alvara.xyz  # Base
 ALVARA_JWT=             # optional: pre-auth JWT
 ```
 
@@ -58,8 +73,32 @@ Add to `claude_desktop_config.json`:
       "command": "node",
       "args": ["/absolute/path/to/alvara-mcp/dist/index.js"],
       "env": {
-        "ALVARA_API_URL": "https://base-api.alvara.xyz"
+        "ALVARA_API_URL": "https://web1-api.alvara.xyz"
       }
+    }
+  }
+}
+```
+
+Change `ALVARA_API_URL` to `https://base-api.alvara.xyz` to work with Base
+instead.
+
+### Switching networks
+
+To use both chains from the same MCP client, register two servers:
+
+```json
+{
+  "mcpServers": {
+    "alvara-eth": {
+      "command": "node",
+      "args": ["/absolute/path/to/alvara-mcp/dist/index.js"],
+      "env": { "ALVARA_API_URL": "https://web1-api.alvara.xyz" }
+    },
+    "alvara-base": {
+      "command": "node",
+      "args": ["/absolute/path/to/alvara-mcp/dist/index.js"],
+      "env": { "ALVARA_API_URL": "https://base-api.alvara.xyz" }
     }
   }
 }

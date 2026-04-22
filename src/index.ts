@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 
 /**
- * Alvara MCP Server (v2)
+ * Alvara MCP Server
  *
  * Lightweight MCP server that reads via the Alvara API and returns
  * unsigned transaction data for user-side signing. No DB, no custody.
  *
  * Transport: stdio (works with Claude Desktop, Cursor, etc.)
+ *
+ * Set ALVARA_API_URL to one of:
+ *   https://web1-api.alvara.xyz   (Ethereum mainnet)
+ *   https://base-api.alvara.xyz   (Base)
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -21,8 +25,15 @@ import { registerAuthTools } from "./tools/auth.js";
 // Config
 // ---------------------------------------------------------------------------
 
-const ALVARA_API_URL =
-  process.env.ALVARA_API_URL ?? "https://base-api.alvara.xyz";
+const ALVARA_API_URL = process.env.ALVARA_API_URL;
+if (!ALVARA_API_URL) {
+  console.error(
+    "ALVARA_API_URL is required. Set it to one of:\n" +
+    "  https://web1-api.alvara.xyz   (Ethereum mainnet)\n" +
+    "  https://base-api.alvara.xyz   (Base)"
+  );
+  process.exit(1);
+}
 
 // ---------------------------------------------------------------------------
 // Bootstrap
