@@ -1,0 +1,50 @@
+{
+  "name": "@alvara/mcp",
+  "version": "0.1.0",
+  "description": "Lightweight Alvara MCP server. Reads via the public API, returns unsigned transactions for user-custodied signing.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "alvara-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "DISCLAIMER.md"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "alvara",
+    "defi",
+    "base",
+    "claude"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Alvara-Protocol/alvara-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Alvara-Protocol/alvara-mcp/issues"
+  },
+  "homepage": "https://github.com/Alvara-Protocol/alvara-mcp#readme",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "@types/node": "^22.0.0"
+  }
+}
