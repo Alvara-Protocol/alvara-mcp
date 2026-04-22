@@ -37,7 +37,7 @@ new observation tool) can skip this step.
 
 ```bash
 git clone <fork-url>
-cd v2
+cd alvara-mcp
 npm install
 cp .env.example .env
 npm run dev

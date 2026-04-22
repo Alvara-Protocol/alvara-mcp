@@ -12,7 +12,7 @@ latest `main` branch is supported. Older tags and versions receive no fixes.
 If you believe you have found a vulnerability in this MCP server, report it
 privately:
 
-- Email: **security@alvara.xyz**
+- Email: **support@alvara.xyz**
 - Or use GitHub's private vulnerability reporting on this repository.
 
 Include, where possible:
