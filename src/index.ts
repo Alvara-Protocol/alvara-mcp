@@ -20,6 +20,8 @@ import { registerObservationTools } from "./tools/observation.js";
 import { registerIntentTools } from "./tools/intent.js";
 import { registerAdvisoryTools } from "./tools/advisory.js";
 import { registerAuthTools } from "./tools/auth.js";
+import { registerAbiTools } from "./tools/abi.js";
+import { registerManagementTools } from "./tools/management.js";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -56,6 +58,8 @@ registerAuthTools(server, api);
 registerObservationTools(server, api);
 registerIntentTools(server, api);
 registerAdvisoryTools(server, api);
+registerAbiTools(server);
+registerManagementTools(server, api);
 
 // ---------------------------------------------------------------------------
 // Start
