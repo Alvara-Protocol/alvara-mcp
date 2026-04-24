@@ -414,4 +414,17 @@ export class AlvaraApiClient {
       body: JSON.stringify(body),
     });
   }
+
+  // -- Whitelist -----------------------------------------------------------
+
+  async updateWhitelist(
+    basketId: string,
+    payload: { whitelistEnabled?: boolean; whitelistedWallets?: string[] },
+  ): Promise<unknown> {
+    assertObjectId(basketId);
+    return this.request(`/bts/${basketId}/whitelist`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
 }
