@@ -14,9 +14,17 @@ export function registerIntentTools(
     "alvara_rebalance_liquidate",
     `Phase 1 of a rebalance: liquidates the basket's current tokens into WETH.
 Call this first, then call alvara_rebalance_acquire with the target allocation.
-Returns swap data and a server signature. The basket owner must submit the tx on-chain.`,
+Returns swap data and a server signature. The basket owner must submit the tx on-chain.
+tokenAddresses and tokenWeights describe the TARGET allocation — the same values
+you will pass to alvara_rebalance_acquire in phase 2.`,
     {
       basketId: z.string().describe("Basket ID (MongoDB ObjectId)"),
+      tokenAddresses: z
+        .array(z.string().regex(/^0x[a-fA-F0-9]{40}$/, "Must be a valid Ethereum address"))
+        .describe("Target token contract addresses (the new allocation)"),
+      tokenWeights: z
+        .array(z.number().int().min(0).max(10000))
+        .describe("Target weights in basis points (must sum to 10000)"),
       slippages: z
         .array(z.number().int().min(0).max(10000))
         .describe("Max slippage per current constituent in basis points"),
@@ -27,13 +35,29 @@ Returns swap data and a server signature. The basket owner must submit the tx on
     },
     (params) =>
       safeCall(async () => {
+        const weightSum = params.tokenWeights.reduce((a, b) => a + b, 0);
+        if (weightSum !== 10000) {
+          return {
+            content: [{ type: "text" as const, text: `Error: tokenWeights must sum to 10000 (got ${weightSum})` }],
+            isError: true,
+          };
+        }
+        if (params.tokenAddresses.length !== params.tokenWeights.length) {
+          return {
+            content: [{ type: "text" as const, text: `Error: tokenAddresses and tokenWeights must have the same length` }],
+            isError: true,
+          };
+        }
+
         const data = await api.rebalanceBasket({
           basketId: params.basketId,
+          tokenAddresses: params.tokenAddresses,
+          tokenWeights: params.tokenWeights,
           slippages: params.slippages,
           isWethToToken: false,
           useSwapData: params.useSwapData ?? false,
           isEmergency: 2,
-          mode: 0,
+          mode: 1,
         });
 
         return {
@@ -43,6 +67,8 @@ Returns swap data and a server signature. The basket owner must submit the tx on
               phase: 1,
               swapType: data.swapType,
               tokenAddresses: data.tokenAddresses,
+              tokenWeights: data.tokenWeights,
+              mode: data.mode,
               swapData: data.swapData,
               signature: data.signature,
               deadline: data.deadline,
@@ -122,6 +148,7 @@ Returns swap data and a server signature. The basket owner must submit the tx on
               swapType: data.swapType,
               tokenAddresses: data.tokenAddresses,
               tokenWeights: data.tokenWeights,
+              mode: data.mode,
               swapData: data.swapData,
               signature: data.signature,
               deadline: data.deadline,
@@ -181,7 +208,10 @@ You must pass confirm=true or the call will be rejected.`,
   server.tool(
     "alvara_contribute",
     `Contribute ETH to an existing basket. Returns swap data and a server signature
-for the user to submit on-chain. The ETH will be swapped into the basket's constituent tokens.`,
+for the user to submit on-chain. The ETH will be swapped into the basket's
+constituent tokens. Submit with msg.value = ethAmount on the basket contract's
+payable contribute(swapData, signature, deadline). No ERC20 approval needed.
+Call alvara_get_contribute_abi for the ABI fragment and flow.`,
     {
       basketId: z.string().describe("Basket ID (MongoDB ObjectId)"),
       ethAmount: z.string().describe("ETH amount in wei"),
@@ -204,7 +234,12 @@ for the user to submit on-chain. The ETH will be swapped into the basket's const
   server.tool(
     "alvara_redeem",
     `Redeem LP tokens from a basket. Returns swap data and a server signature
-for the user to submit on-chain. The basket tokens will be swapped back to ETH.`,
+for the user to submit on-chain. The basket tokens will be swapped back to ETH.
+
+IMPORTANT: Before calling withdrawETH the caller MUST approve the basket
+contract to spend their LP tokens (the LP token address is returned by
+basket.bsktPair()). Otherwise the tx reverts with "ERC20: insufficient
+allowance". Call alvara_get_withdraw_abi for the ABI fragments and flow.`,
     {
       basketId: z.string().describe("Basket ID (MongoDB ObjectId)"),
       lpTokenAmount: z.string().describe("LP token amount in wei"),
