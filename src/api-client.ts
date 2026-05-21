@@ -28,7 +28,10 @@ function assertObjectId(id: string): void {
 
 export interface ApiResponse<T> {
   success: boolean;
-  data: T;
+  data?: T;
+  error?: string;
+  message?: string;
+  redirectTo?: string;
 }
 
 export interface Paginated<T> {
@@ -204,6 +207,28 @@ export interface RebalanceResponse {
 // Client
 // ---------------------------------------------------------------------------
 
+
+function formatApiErrorBody(body: string): string {
+  if (!body) return "(empty body)";
+  try {
+    const parsed = JSON.parse(body) as ApiResponse<unknown>;
+    if (!parsed.success) {
+      return formatApiFailure(parsed);
+    }
+    if (parsed.error || parsed.message) {
+      return parsed.error ?? parsed.message ?? body;
+    }
+  } catch {
+    /* not JSON */
+  }
+  return body;
+}
+
+function formatApiFailure(json: ApiResponse<unknown>): string {
+  const detail = json.error ?? json.message ?? "unknown error";
+  return json.redirectTo ? `${detail} (see ${json.redirectTo})` : detail;
+}
+
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 export class AlvaraApiClient {
@@ -238,14 +263,27 @@ export class AlvaraApiClient {
       signal: AbortSignal.timeout(this.timeoutMs),
     });
 
+    const bodyText = await res.text().catch(() => "");
+
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      throw new Error(`API ${res.status} ${res.statusText}: ${body}`);
+      throw new Error(
+        `API ${res.status} ${res.statusText}: ${formatApiErrorBody(bodyText)}`,
+      );
     }
 
-    const json = (await res.json()) as ApiResponse<T>;
+    let json: ApiResponse<T>;
+    try {
+      json = JSON.parse(bodyText) as ApiResponse<T>;
+    } catch {
+      throw new Error(`API returned non-JSON response`);
+    }
+
     if (!json.success) {
-      throw new Error(`API returned success=false`);
+      const detail = formatApiFailure(json);
+      throw new Error(`API error: ${detail}`);
+    }
+    if (json.data === undefined) {
+      throw new Error("API error: success=true but no data field");
     }
     return json.data;
   }
