@@ -3,6 +3,33 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AlvaraApiClient } from "../api-client.js";
 import { safeCall } from "./safe-call.js";
 
+
+function slippageCountError(
+  slippages: number[],
+  expected: number,
+  context: string,
+): { content: { type: "text"; text: string }[]; isError: true } | null {
+  if (expected === 0) {
+    return {
+      content: [{
+        type: "text" as const,
+        text: `Error: basket has no ${context} to size slippages against`,
+      }],
+      isError: true,
+    };
+  }
+  if (slippages.length !== expected) {
+    return {
+      content: [{
+        type: "text" as const,
+        text: `Error: slippages must have one entry per ${context} (${expected} in basket, got ${slippages.length})`,
+      }],
+      isError: true,
+    };
+  }
+  return null;
+}
+
 export function registerIntentTools(
   server: McpServer,
   api: AlvaraApiClient,
@@ -48,6 +75,14 @@ you will pass to alvara_rebalance_acquire in phase 2.`,
             isError: true,
           };
         }
+
+        const basketForLiquidate = await api.getBasket(params.basketId);
+        const liquidateSlippageErr = slippageCountError(
+          params.slippages,
+          basketForLiquidate.bts_tokens?.length ?? 0,
+          "current constituent",
+        );
+        if (liquidateSlippageErr) return liquidateSlippageErr;
 
         const data = await api.rebalanceBasket({
           basketId: params.basketId,
@@ -221,6 +256,14 @@ Call alvara_get_contribute_abi for the ABI fragment and flow.`,
     },
     (params) =>
       safeCall(async () => {
+        const basket = await api.getBasket(params.basketId);
+        const slippageErr = slippageCountError(
+          params.slippages,
+          basket.bts_tokens?.length ?? 0,
+          "constituent",
+        );
+        if (slippageErr) return slippageErr;
+
         const data = await api.contributeBasket(params);
         return {
           content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
@@ -249,6 +292,14 @@ allowance". Call alvara_get_withdraw_abi for the ABI fragments and flow.`,
     },
     (params) =>
       safeCall(async () => {
+        const basket = await api.getBasket(params.basketId);
+        const slippageErr = slippageCountError(
+          params.slippages,
+          basket.bts_tokens?.length ?? 0,
+          "constituent",
+        );
+        if (slippageErr) return slippageErr;
+
         const data = await api.redeemBasket(params);
         return {
           content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
